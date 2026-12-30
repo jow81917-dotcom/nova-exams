@@ -82,7 +82,7 @@ body::-webkit-scrollbar {
     --radius: 0.75rem;
 
     /* Hero specific — deep navy-indigo */
-    --hero-bg: 222 28% 11%;
+    --hero-bg: 218 38% 12%;
     --hero-gradient-start: 248 62% 14%;
     --hero-gradient-end: 258 70% 10%;
 
@@ -128,7 +128,7 @@ body::-webkit-scrollbar {
     --input: 248 40% 18%;
     --ring: 40 52% 54%;
 
-    --hero-bg: 222 28% 9%;
+    --hero-bg: 218 36% 10%;
   }
 }
 
