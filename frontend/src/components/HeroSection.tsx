@@ -43,10 +43,14 @@ export function HeroSection() {
               style={{ animationDelay: "0.3s" }}
             >
               <Button variant="hero" size="lg" asChild>
-                <Link to="/booking">
+                <a
+                  href="https://t.me/novaexams"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Book Your Exam Now
                   <ArrowRight className="w-5 h-5" />
-                </Link>
+                </a>
               </Button>
               <Button
                 variant="heroOutline"
