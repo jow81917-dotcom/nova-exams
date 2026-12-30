@@ -82,7 +82,7 @@ body::-webkit-scrollbar {
     --radius: 0.75rem;
 
     /* Hero specific — deep navy-indigo */
-    --hero-bg: 248 65% 10%;
+    --hero-bg: 222 28% 11%;
     --hero-gradient-start: 248 62% 14%;
     --hero-gradient-end: 258 70% 10%;
 
@@ -128,7 +128,7 @@ body::-webkit-scrollbar {
     --input: 248 40% 18%;
     --ring: 40 52% 54%;
 
-    --hero-bg: 248 65% 8%;
+    --hero-bg: 222 28% 9%;
   }
 }
 
@@ -197,7 +197,94 @@ body::-webkit-scrollbar {
   }
 
   .bg-hero {
-    background: hsl(var(--hero-bg));
+    background:
+      radial-gradient(circle at 72% 42%, hsl(220 32% 18% / 0.42), transparent 34%),
+      radial-gradient(circle at 18% 78%, hsl(224 38% 13% / 0.6), transparent 38%),
+      hsl(var(--hero-bg));
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(hsl(210 18% 82% / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(210 18% 82% / 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center;
+    -webkit-mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 48%,
+      #000 18%,
+      rgba(0, 0, 0, 0.72) 58%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 48%,
+      #000 18%,
+      rgba(0, 0, 0, 0.72) 58%,
+      transparent 100%
+    );
+  }
+
+  .hero-ambient {
+    position: absolute;
+    z-index: 0;
+    width: 44rem;
+    height: 44rem;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(110px);
+    opacity: 0.16;
+    will-change: transform;
+  }
+
+  .hero-ambient-gold {
+    left: -22rem;
+    top: 18%;
+    background: radial-gradient(
+      circle,
+      hsl(40 58% 52% / 0.38) 0,
+      hsl(38 48% 38% / 0.16) 38%,
+      transparent 68%
+    );
+    animation: hero-ambient-drift 18s ease-in-out infinite alternate;
+  }
+
+  .hero-ambient-blue {
+    right: -18rem;
+    bottom: -24rem;
+    background: radial-gradient(
+      circle,
+      hsl(218 55% 48% / 0.28) 0,
+      hsl(220 44% 34% / 0.13) 42%,
+      transparent 70%
+    );
+    animation: hero-ambient-drift-blue 22s ease-in-out infinite alternate;
+  }
+
+  @keyframes hero-ambient-drift {
+    from {
+      transform: translate3d(0, -1.5rem, 0) scale(0.94);
+    }
+    to {
+      transform: translate3d(7rem, 2rem, 0) scale(1.08);
+    }
+  }
+
+  @keyframes hero-ambient-drift-blue {
+    from {
+      transform: translate3d(1rem, 1.5rem, 0) scale(1);
+    }
+    to {
+      transform: translate3d(-6rem, -3rem, 0) scale(1.12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-ambient {
+      animation: none;
+    }
   }
 
   .shadow-glow {

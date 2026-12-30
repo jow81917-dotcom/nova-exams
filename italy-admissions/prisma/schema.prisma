@@ -1,0 +1,366 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  unknown
+  upcoming
+  open
+  closed
+  suspended
+}
+
+enum VerificationStatus {
+  unverified
+  pending_review
+  verified
+  rejected
+}
+
+enum ReviewStatus {
+  pending
+  approved
+  corrected
+  rejected
+}
+
+enum SourceType {
+  university_admissions
+  program_page
+  scholarship_office
+  regional_authority
+  universitaly
+  dov_cimea
+  embassy_vfs
+  other
+}
+
+enum FetchStatus {
+  idle
+  ok
+  error
+  blocked
+}
+
+enum MonitoringRunStatus {
+  running
+  paused_quota
+  paused_auth
+  completed
+  failed
+}
+
+enum ExtractionTaskStatus {
+  queued
+  processing
+  completed
+  failed
+  paused
+}
+
+enum AIErrorClass {
+  token_limit
+  rate_limit
+  quota
+  auth
+  other
+}
+
+enum ChunkStatus {
+  pending
+  completed
+  failed
+}
+
+model StaffUser {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  reviewItemsReviewed  ReviewItem[]           @relation("ReviewedBy")
+  admissionCallHistory AdmissionCallHistory[]
+  notifications        Notification[]
+
+  @@map("staff_users")
+}
+
+model University {
+  id                         String   @id @default(uuid())
+  name                       String
+  officialWebsite            String?  @map("official_website")
+  internationalAdmissionsUrl String?  @map("international_admissions_url")
+  country                    String   @default("Italy")
+  city                       String?
+  notes                      String?
+  createdAt                  DateTime @default(now()) @map("created_at")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+
+  programs       Program[]
+  sources        Source[]
+  admissionCalls AdmissionCall[]
+  reviewItems    ReviewItem[]
+  scholarships   Scholarship[]
+
+  @@map("universities")
+}
+
+model Program {
+  id                       String   @id @default(uuid())
+  universityId             String   @map("university_id")
+  programName              String   @map("program_name")
+  degreeLevel              String   @map("degree_level")
+  fieldOfStudy             String?  @map("field_of_study")
+  languageOfInstruction    String?  @map("language_of_instruction")
+  programUrl               String?  @map("program_url")
+  applicationPortalUrl     String?  @map("application_portal_url")
+  eligibilityRequirements  String?  @map("eligibility_requirements")
+  languageRequirements     String?  @map("language_requirements")
+  entranceTestRequirements String?  @map("entrance_test_requirements")
+  notes                    String?
+  createdAt                DateTime @default(now()) @map("created_at")
+  updatedAt                DateTime @updatedAt @map("updated_at")
+
+  university     University      @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  sources        Source[]
+  admissionCalls AdmissionCall[]
+  reviewItems    ReviewItem[]
+
+  @@map("programs")
+}
+
+model Source {
+  id                    String      @id @default(uuid())
+  universityId          String?     @map("university_id")
+  programId             String?     @map("program_id")
+  sourceName            String      @map("source_name")
+  sourceUrl             String      @map("source_url")
+  sourceType            SourceType  @map("source_type")
+  authorityName         String?     @map("authority_name")
+  priority              Int         @default(5)
+  checkingFrequencyDays Int         @default(7) @map("checking_frequency_days")
+  lastCheckedAt         DateTime?   @map("last_checked_at")
+  lastSuccessfulCheckAt DateTime?   @map("last_successful_check_at")
+  lastContentChangeAt   DateTime?   @map("last_content_change_at")
+  nextCheckAt           DateTime?   @map("next_check_at")
+  fetchStatus           FetchStatus @default(idle) @map("fetch_status")
+  lastError             String?     @map("last_error")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  university     University?     @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  program        Program?        @relation(fields: [programId], references: [id], onDelete: SetNull)
+  sourceChecks   SourceCheck[]
+  admissionCalls AdmissionCall[]
+  reviewItems    ReviewItem[]
+
+  @@map("sources")
+}
+
+model AdmissionCall {
+  id                     String             @id @default(uuid())
+  universityId           String             @map("university_id")
+  programId              String             @map("program_id")
+  academicYear           String             @map("academic_year")
+  applicationRound       String             @default("Main") @map("application_round")
+  openingDate            DateTime?          @map("opening_date")
+  closingDate            DateTime?          @map("closing_date")
+  deadlineTimezone       String             @default("Europe/Rome") @map("deadline_timezone")
+  openingDateDisplayRaw  String?            @map("opening_date_display_raw")
+  closingDateDisplayRaw  String?            @map("closing_date_display_raw")
+  applicationPortalUrl   String?            @map("application_portal_url")
+  eligibilityNotes       String?            @map("eligibility_notes")
+  requiredDocuments      String?            @map("required_documents")
+  entranceTestNotes      String?            @map("entrance_test_notes")
+  sourceId               String?            @map("source_id")
+  supportingExcerpt      String?            @map("supporting_excerpt")
+  announcementUrl        String?            @map("announcement_url")
+  announcementTitle      String?            @map("announcement_title")
+  dateLastVerified       DateTime?          @map("date_last_verified")
+  applicationStatus      ApplicationStatus  @default(unknown) @map("application_status")
+  verificationStatus     VerificationStatus @default(unverified) @map("verification_status")
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+
+  university  University             @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  program     Program                @relation(fields: [programId], references: [id], onDelete: Cascade)
+  source      Source?                @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  history     AdmissionCallHistory[]
+  reviewItems ReviewItem[]
+
+  @@unique([programId, academicYear, applicationRound])
+  @@map("admission_calls")
+}
+
+model AdmissionCallHistory {
+  id                String   @id @default(uuid())
+  admissionCallId   String   @map("admission_call_id")
+  changedById       String?  @map("changed_by_id")
+  sourceId          String?  @map("source_id")
+  snapshot          Json
+  supportingExcerpt String?  @map("supporting_excerpt")
+  reviewItemId      String?  @map("review_item_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  admissionCall AdmissionCall @relation(fields: [admissionCallId], references: [id], onDelete: Cascade)
+  changedBy     StaffUser?    @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@map("admission_call_history")
+}
+
+model SourceCheck {
+  id                     String   @id @default(uuid())
+  sourceId               String   @map("source_id")
+  checkedAt              DateTime @default(now()) @map("checked_at")
+  success                Boolean
+  httpStatus             Int?     @map("http_status")
+  contentHash            String?  @map("content_hash")
+  changeDetected         Boolean  @default(false) @map("change_detected")
+  fetchedContentLocation String?  @map("fetched_content_location")
+  errorMessage           String?  @map("error_message")
+  executionDurationMs    Int?     @map("execution_duration_ms")
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  source          Source           @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  extractionTasks ExtractionTask[]
+
+  @@map("source_checks")
+}
+
+model ReviewItem {
+  id                  String       @id @default(uuid())
+  sourceId            String?      @map("source_id")
+  universityId        String?      @map("university_id")
+  programId           String?      @map("program_id")
+  admissionCallId     String?      @map("admission_call_id")
+  proposedFields      Json?        @map("proposed_fields")
+  previousValues      Json?        @map("previous_values")
+  proposedValues      Json         @map("proposed_values")
+  supportingExcerpt   String?      @map("supporting_excerpt")
+  sourceUrl           String?      @map("source_url")
+  announcementTitle   String?      @map("announcement_title")
+  academicYearRaw     String?      @map("academic_year_raw")
+  detectionDate       DateTime     @default(now()) @map("detection_date")
+  confidenceIndicator String?      @map("confidence_indicator")
+  validationErrors    Json?        @map("validation_errors")
+  reviewStatus        ReviewStatus @default(pending) @map("review_status")
+  reviewerNotes       String?      @map("reviewer_notes")
+  reviewedById        String?      @map("reviewed_by_id")
+  reviewedAt          DateTime?    @map("reviewed_at")
+  dedupeKey           String?      @unique @map("dedupe_key")
+  createdAt           DateTime     @default(now()) @map("created_at")
+
+  source        Source?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  university    University?    @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  program       Program?       @relation(fields: [programId], references: [id], onDelete: SetNull)
+  admissionCall AdmissionCall? @relation(fields: [admissionCallId], references: [id], onDelete: SetNull)
+  reviewedBy    StaffUser?     @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@map("review_items")
+}
+
+model MonitoringRun {
+  id             String              @id @default(uuid())
+  status         MonitoringRunStatus @default(running)
+  startedAt      DateTime            @default(now()) @map("started_at")
+  finishedAt     DateTime?           @map("finished_at")
+  lastErrorClass AIErrorClass?       @map("last_error_class")
+  cursorSourceId String?             @map("cursor_source_id")
+  stats          Json?
+
+  extractionTasks ExtractionTask[]
+
+  @@map("monitoring_runs")
+}
+
+model ExtractionTask {
+  id              String               @id @default(uuid())
+  sourceCheckId   String               @map("source_check_id")
+  monitoringRunId String               @map("monitoring_run_id")
+  status          ExtractionTaskStatus @default(queued)
+  errorClass      AIErrorClass?        @map("error_class")
+  retryCount      Int                  @default(0) @map("retry_count")
+  nextRetryAt     DateTime?            @map("next_retry_at")
+  partialResult   Json?                @map("partial_result")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+
+  sourceCheck   SourceCheck       @relation(fields: [sourceCheckId], references: [id], onDelete: Cascade)
+  monitoringRun MonitoringRun     @relation(fields: [monitoringRunId], references: [id], onDelete: Cascade)
+  chunks        ExtractionChunk[]
+
+  @@map("extraction_tasks")
+}
+
+model ExtractionChunk {
+  id               String      @id @default(uuid())
+  extractionTaskId String      @map("extraction_task_id")
+  chunkIndex       Int         @map("chunk_index")
+  contentRef       String      @map("content_ref")
+  status           ChunkStatus @default(pending)
+  resultJson       Json?       @map("result_json")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  extractionTask ExtractionTask @relation(fields: [extractionTaskId], references: [id], onDelete: Cascade)
+
+  @@unique([extractionTaskId, chunkIndex])
+  @@map("extraction_chunks")
+}
+
+model Scholarship {
+  id                      String             @id @default(uuid())
+  name                    String
+  universityId            String?            @map("university_id")
+  administeringAuthority  String?            @map("administering_authority")
+  academicYear            String?            @map("academic_year")
+  eligibilityRequirements String?            @map("eligibility_requirements")
+  openingDate             DateTime?          @map("opening_date")
+  deadline                DateTime?
+  applicationPortalUrl    String?            @map("application_portal_url")
+  requiredFinancialDocs   String?            @map("required_financial_docs")
+  sourceId                String?            @map("source_id")
+  supportingExcerpt       String?            @map("supporting_excerpt")
+  verificationStatus      VerificationStatus @default(unverified) @map("verification_status")
+  resultStatus            String?            @map("result_status")
+  notes                   String?
+  createdAt               DateTime           @default(now()) @map("created_at")
+  updatedAt               DateTime           @updatedAt @map("updated_at")
+
+  university University? @relation(fields: [universityId], references: [id], onDelete: SetNull)
+
+  @@map("scholarships")
+}
+
+model ProcessReference {
+  id                 String             @id @default(uuid())
+  title              String
+  category           String
+  body               String
+  officialUrls       Json?              @map("official_urls")
+  verificationStatus VerificationStatus @default(unverified) @map("verification_status")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  @@map("process_references")
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  staffUserId String?   @map("staff_user_id")
+  type        String
+  payload     Json
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  staffUser StaffUser? @relation(fields: [staffUserId], references: [id], onDelete: SetNull)
+
+  @@map("notifications")
+}

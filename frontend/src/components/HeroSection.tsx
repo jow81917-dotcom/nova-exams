@@ -1,6 +1,5 @@
 import { ExamTicker } from "./ExamTicker";
 import { ArrowRight, CheckCircle } from "lucide-react";
-import { WireframeMesh } from "./WireframeMesh";
 import { Link } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Navbar } from "./Navbar";
@@ -15,7 +14,9 @@ const features = [
 export function HeroSection() {
   return (
     <section className="relative min-h-screen w-full bg-hero overflow-hidden">
-      <WireframeMesh />
+      <div className="hero-grid" aria-hidden="true" />
+      <div className="hero-ambient hero-ambient-gold" aria-hidden="true" />
+      <div className="hero-ambient hero-ambient-blue" aria-hidden="true" />
       <Navbar />
 
       <div className="container mx-auto px-4 pt-12 lg:pt-20 pb-32 lg:pb-40">
